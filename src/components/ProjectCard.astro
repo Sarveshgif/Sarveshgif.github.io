@@ -1,0 +1,38 @@
+---
+import { statusLabel, type Project } from '../data/projects';
+interface Props { project: Project; }
+const { project: p } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const href = `${base}/projects/${p.slug}/`;
+const label = statusLabel[p.status];
+---
+<article class="card">
+  {p.image && (
+    <img src={base + p.image.src} alt={p.image.alt} loading="lazy" decoding="async" width="640" height="360" />
+  )}
+  <div class="body">
+    {label && <p class="status">{label}</p>}
+    <h3><a href={href}>{p.title}</a></h3>
+    <p class="sum">{p.summary}</p>
+    {p.tags.length > 0 && (
+      <ul class="tags" aria-label="Tags">{p.tags.map((t) => <li class="tag">{t}</li>)}</ul>
+    )}
+    {p.links.length > 0 && (
+      <p class="links">{p.links.map((l) => <a href={l.url}>{l.label}</a>)}</p>
+    )}
+  </div>
+</article>
+
+<style>
+  .card { border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.6s var(--ease); position: relative; }
+  .card:hover, .card:focus-within { border-color: #3a4043; }
+  img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid var(--line); }
+  .body { padding: 24px; display: flex; flex-direction: column; flex: 1; }
+  .status { margin: 0 0 8px; }
+  h3 { margin: 0 0 10px; }
+  h3 a { text-decoration: none; }
+  h3 a::after { content: ''; position: absolute; inset: 0; }
+  .sum { font-size: 15.5px; margin: 0 0 18px; }
+  .tags { list-style: none; padding: 0; margin: auto 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .links { position: relative; z-index: 1; display: flex; gap: 16px; margin: 14px 0 0; font-size: 15px; }
+</style>

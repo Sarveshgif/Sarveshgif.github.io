@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects, statusLabel, type Project } from '../../data/projects';
+
+export function getStaticPaths() {
+  return projects.map((p) => ({ params: { slug: p.slug }, props: { project: p } }));
+}
+const { project: p } = Astro.props as { project: Project };
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const label = statusLabel[p.status];
+---
+<Base title={p.title} description={p.summary}>
+  <article>
+    <section>
+      <div class="wrap narrow">
+        <p class="eyebrow"><a href={`${base}/projects/`}>Projects</a>{label && <> · <span class="status">{label}</span></>}</p>
+        <h1>{p.title}</h1>
+        <p class="sum">{p.summary}</p>
+        <dl class="meta">
+          {p.role && <div><dt>Role</dt><dd>{p.role}</dd></div>}
+          {p.period && <div><dt>When</dt><dd>{p.period}</dd></div>}
+          {p.tags.length > 0 && <div><dt>Areas</dt><dd>{p.tags.join(' · ')}</dd></div>}
+        </dl>
+        {p.links.length > 0 && <p class="links">{p.links.map((l) => <a class="btn" href={l.url}>{l.label}</a>)}</p>}
+      </div>
+    </section>
+
+    {p.image && (
+      <div class="wrap narrow"><img src={base + p.image.src} alt={p.image.alt} decoding="async" width="1280" height="720" /></div>
+    )}
+
+    <section>
+      <div class="wrap narrow body">
+        {p.problem && <><h2>Problem</h2><p>{p.problem}</p></>}
+        {p.approach && <><h2>Approach</h2><p>{p.approach}</p></>}
+        {p.deliverables && p.deliverables.length > 0 && (
+          <>
+            <h2>{p.status === 'shipped' ? 'Deliverables' : 'Planned deliverables'}</h2>
+            <ul>{p.deliverables.map((d) => <li>{d}</li>)}</ul>
+          </>
+        )}
+        {p.metrics.length > 0 && (
+          <>
+            <h2>Results</h2>
+            <dl class="metrics">
+              {p.metrics.map((m) => (
+                <div><dt>{m.label}</dt><dd class="mono">{m.value}</dd>{m.note && <dd class="note">{m.note}</dd>}</div>
+              ))}
+            </dl>
+          </>
+        )}
+      </div>
+    </section>
+  </article>
+</Base>
+<style>
+  .narrow { max-width: 820px; }
+  .sum { font-size: 19px; color: var(--head); max-width: 60ch; }
+  .meta { display: flex; flex-wrap: wrap; gap: 16px 40px; margin: 28px 0 0; }
+  .meta dt, .metrics dt { font-size: 13px; color: var(--dim); }
+  .meta dd { margin: 2px 0 0; }
+  .links { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+  img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .body h2 { margin-top: 1.6em; }
+  .body h2:first-child { margin-top: 0; }
+  .body ul { padding-left: 20px; }
+  .body li { margin-bottom: 6px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; }
+  .metrics div { border-left: 1px solid var(--line); padding-left: 14px; }
+  .metrics dd { margin: 2px 0 0; color: var(--head); font-size: 20px; }
+  .metrics .note { font-size: 13px; color: var(--dim); }
+</style>

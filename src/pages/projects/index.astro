@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { projects } from '../../data/projects';
+const selected = projects.filter((p) => p.section === 'selected');
+const building = projects.filter((p) => p.section === 'building');
+---
+<Base title="Projects" description="Projects by Sarvesh Halbe across backend systems, AI/ML and research.">
+  <section>
+    <div class="wrap">
+      <p class="eyebrow">Work</p>
+      <h1>Projects</h1>
+      <div class="grid">{selected.map((p) => <ProjectCard project={p} />)}</div>
+    </div>
+  </section>
+  {building.length > 0 && (
+    <section>
+      <div class="wrap">
+        <p class="eyebrow">Building now</p>
+        <h2>In the pipeline</h2>
+        <div class="grid">{building.map((p) => <ProjectCard project={p} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; margin-top: 32px; }
+</style>
