@@ -1,0 +1,632 @@
+---
+// Fixed, full-page backdrop: GPT-2 Small activation-patching results as a tunnel.
+// Sections marked [data-ck="<index>"] are the camera's checkpoints.
+// Cards marked [data-fly="<slug>"] fly onto a token on the projects ring.
+import { site } from '../data/site';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const scriptUrl = `${site.repo}/blob/main/experiments/head_patching.py`;
+---
+<div class="tn-bg" aria-hidden="true">
+  <div class="tn-canvas" id="tn-canvas"></div>
+  <div class="tn-flash" id="tn-flash"></div>
+  <div class="tn-labels" id="tn-labels"></div>
+  <div class="tn-vignette"></div>
+</div>
+
+<aside class="tn-note" aria-label="About the background">
+  <p class="tn-cap mono">GPT-2 Small · 12 layers × 12 heads · activation patching on 8 prompts</p>
+  <ul class="tn-key">
+    <li><i class="k-vox"></i>Rings: brightness = measured effect</li>
+    <li><i class="k-lens"></i>Top line: a note from me</li>
+    <li><i class="k-arc"></i>Arcs: attention of key heads</li>
+    <li><i class="k-star"></i>Stars: 8,000 token embeddings (PCA)</li>
+  </ul>
+  <p class="tn-note-links"><a href={scriptUrl}>Scripts</a> · <a href={base + '/data/patching_heads.json'}>Patching data</a> · <a href={base + '/data/interp_views.json'}>View data</a></p>
+</aside>
+
+<div class="tn-panel" id="tn-panel" tabindex="0" role="group" aria-roledescription="3D chart" aria-label="Measured result for the selected voxel. Arrow keys move across positions and layers; Page Up and Page Down change head; Escape clears." hidden>
+  <p class="mono tn-where" id="tn-where"></p>
+  <div class="tn-meas"><span class="k">Measured effect</span><span class="v mono" id="tn-e"></span><span class="bar"><i id="tn-bar"></i></span></div>
+  <p class="tn-hint">0 = no change, 1 = answer fully restored. Cursor glow is decoration only.</p>
+  <button type="button" class="tn-x" id="tn-close" aria-label="Clear selection">×</button>
+</div>
+<p class="tn-line" id="tn-line" aria-hidden="true">{site.note.split(' ').map((w) => <span>{w}</span>)}</p>
+<p class="sr-only">{site.note}</p>
+<p class="tn-fallback" id="tn-fallback" hidden>The 3D background could not start in this browser.</p>
+
+<style>
+  .tn-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .tn-canvas { position: absolute; inset: 0; }
+  .tn-canvas :global(canvas) { display: block; width: 100%; height: 100%; }
+  .tn-labels { position: absolute; inset: 0; overflow: hidden; }
+  .tn-labels :global(span) { position: absolute; left: 0; top: 0; font: 10.5px var(--mono); color: var(--dim); white-space: pre; will-change: transform, opacity; }
+  .tn-labels :global(span.lay) { color: #8f96b8; }
+  .tn-labels :global(span.pin) { color: var(--yellow); font-size: 11.5px; }
+  .tn-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 38%, rgba(9, 12, 26, 0.6) 100%); }
+
+  .tn-note { position: fixed; right: 16px; bottom: 16px; z-index: 3; width: min(340px, calc(100vw - 32px)); font-size: 12.5px; line-height: 1.55; color: var(--text); background: rgba(9, 11, 18, 0.78); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; transition: opacity 0.6s var(--ease); }
+  .tn-note p { margin: 0; }
+  .tn-cap { color: var(--head); font-size: 11.5px; letter-spacing: 0.01em; }
+  .tn-key { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; }
+  .tn-key li { display: flex; align-items: center; gap: 8px; }
+  .tn-key i { width: 10px; height: 10px; flex: none; border-radius: 2px; }
+  .k-vox { background: #7cc4c8; }
+  .k-lens { background: var(--yellow); border-radius: 50% !important; }
+  .k-arc { background: linear-gradient(90deg, var(--yellow), var(--orange), var(--purple)); height: 3px !important; }
+  .k-star { background: #8d97c4; width: 4px !important; height: 4px !important; border-radius: 50% !important; margin: 0 3px; }
+  .tn-labels :global(.star) { color: var(--head); font-size: 11.5px; background: rgba(9, 11, 18, 0.75); padding: 1px 6px; border-radius: 4px; }
+  .tn-note-links { margin-top: 6px !important; font-size: 12px; }
+  .tn-note.hide { opacity: 0; pointer-events: none; }
+
+  .tn-panel { position: fixed; left: 16px; bottom: 16px; z-index: 4; width: min(300px, calc(100vw - 32px)); background: rgba(9, 11, 18, 0.88); backdrop-filter: blur(6px); border: 1px solid rgba(255, 209, 102, 0.4); border-radius: 12px; padding: 12px 36px 12px 14px; font-size: 13px; }
+  .tn-panel:focus-visible { outline: 2px solid var(--yellow); }
+  .tn-panel p { margin: 0; }
+  .tn-where { color: var(--head); font-size: 12.5px; }
+  .tn-meas { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin: 8px 0 6px; align-items: baseline; }
+  .tn-meas .k { color: var(--dim); font-size: 12px; }
+  .tn-meas .v { color: var(--yellow); font-size: 19px; }
+  .tn-meas .bar { grid-column: 1 / -1; height: 4px; background: var(--line); border-radius: 2px; position: relative; overflow: hidden; }
+  .tn-meas .bar i { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, var(--orange), var(--yellow)); border-radius: 2px; }
+  .tn-hint { color: var(--dim); font-size: 11.5px; }
+  .tn-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; background: none; color: var(--dim); font-size: 18px; cursor: pointer; border-radius: 50%; }
+  .tn-x:hover { color: var(--head); }
+  .tn-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff6d8 0%, #ffd166 18%, #ff8c42 38%, #9b5de5 62%, #14213d 100%); }
+  .tn-line { position: fixed; z-index: 2; left: 50%; top: 72px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; text-align: center; pointer-events: none; font: 500 clamp(16px, 1.7vw, 21px) / 1.4 var(--display); letter-spacing: 0.01em; color: var(--text); text-shadow: 0 0 18px rgba(9, 11, 18, 0.95); }
+  .tn-line span { display: inline-block; margin: 0 0.16em; opacity: 0; transform: translateY(6px); filter: blur(3px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease), filter 0.9s var(--ease), color 0.9s var(--ease); }
+  .tn-line span.on { opacity: 0.9; transform: none; filter: none; }
+  .tn-line span.now { color: var(--yellow); opacity: 1; }
+  .tn-fallback { position: fixed; left: 0; right: 0; top: 50%; text-align: center; color: var(--dim); z-index: 1; }
+
+  .fly-ghost { position: fixed; z-index: 50; pointer-events: none; border: 1px solid var(--yellow); border-radius: 10px; background: rgba(20, 33, 61, 0.9); box-shadow: 0 0 40px rgba(255, 140, 66, 0.45); transform-origin: 0 0; }
+
+  @media (max-width: 760px) {
+    .tn-note { left: 12px; right: 12px; bottom: 12px; width: auto; font-size: 12px; }
+    .tn-panel { left: 12px; right: 12px; width: auto; bottom: 12px; }
+  }
+</style>
+
+<script>
+  type Run = { names: string[]; tokens: string[]; heads: number[]; block: number[] };
+  type Data = { n_layers: number; n_heads: number; n_positions: number; components: string[]; runs: Run[] };
+  type Views = {
+    galaxy: { tokens: string[]; xyz: number[]; prompt: number[] };
+    runs: { names: string[]; lens: { top: string; p_top: number; p_correct: number }[]; attn: { l: number; h: number; role: string; q: number; w: number[] }[] }[];
+  };
+
+  const GAP = 5, TWIST = 0.09;
+  const R_BLOCK = 2.5, R_HEAD = 3.55, STEP = 0.44, SIZE = 0.34;
+  const RUN_MS = 14000, FADE_MS = 1800, PULSE_EVERY = 7000, PULSE_DUR = 4200;
+  // camera z for each checkpoint: entrance, projects ring (3), experience ring (7), contact ring (11)
+  const CK = [9, -9, -29, -48.5];
+  const PROJECT_RING = 3;
+  const PROJECT_POS = [2, 4, 11, 16]; // token positions the project cards pin to (navigation only)
+
+  // famous sunset palette for everything interactive / decorative
+  const PAL = { yellow: '#ffd166', orange: '#ff8c42', purple: '#9b5de5', navy: '#14213d' };
+
+  async function init() {
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    const holder = document.getElementById('tn-canvas')!;
+    const labelsEl = document.getElementById('tn-labels')!;
+    const fail = () => { document.getElementById('tn-fallback')!.hidden = false; };
+    let T: typeof import('../scripts/three-subset');
+    let data: Data, views: Views;
+    try {
+      [T, data, views] = await Promise.all([
+        import('../scripts/three-subset'),
+        fetch(`${base}/data/patching_heads.json`).then((r) => r.json()),
+        fetch(`${base}/data/interp_views.json`).then((r) => r.json()),
+      ]);
+    }
+    catch { fail(); return; }
+    let renderer: import('three').WebGLRenderer;
+    try { renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch { fail(); return; }
+    const small = Math.min(innerWidth, innerHeight) < 700;
+    renderer.setPixelRatio(Math.min(small ? 1.5 : 2, devicePixelRatio || 1));
+    renderer.setClearColor(0x090b12, 1);
+    holder.appendChild(renderer.domElement);
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const scene = new T.Scene();
+    scene.fog = new T.FogExp2(0x0b1022, 0.024);
+    const camera = new T.PerspectiveCamera(62, 1, 0.1, 140);
+
+    // ---------- layout ----------
+    const NL = data.n_layers, NH = data.n_heads, NP = data.n_positions, NU = 3 + NH, N = NL * NP * NU;
+    const L = new Uint8Array(N), P = new Uint8Array(N), U = new Uint8Array(N);
+    const rad = new Float32Array(N), off = new Float32Array(N), zz = new Float32Array(N), th0 = new Float32Array(N);
+    for (let l = 0, i = 0; l < NL; l++) for (let p = 0; p < NP; p++) for (let u = 0; u < NU; u++, i++) {
+      L[i] = l; P[i] = p; U[i] = u;
+      th0[i] = Math.PI / 2 - (p / NP) * Math.PI * 2 + l * TWIST;
+      if (u < 3) { rad[i] = R_BLOCK; off[i] = (u - 1) * STEP; }
+      else { const h = u - 3; rad[i] = R_HEAD + Math.floor(h / 3) * STEP; off[i] = ((h % 3) - 1) * STEP; }
+      zz[i] = -l * GAP;
+    }
+    const idx = (l: number, p: number, u: number) => (l * NP + p) * NU + u;
+    const valueAt = (run: Run, k: number) =>
+      U[k] < 3 ? run.block[(U[k] * NL + L[k]) * NP + P[k]] : run.heads[(L[k] * NP + P[k]) * NH + (U[k] - 3)];
+
+    // measured colours (unchanged scheme), per prompt pair
+    const C0 = new T.Color('#3a434a'), CA = new T.Color('#8fe0e4'), CH = new T.Color('#dff5f6'), CN = new T.Color('#7d8799');
+    const tmp = new T.Color();
+    const runCols = data.runs.map((run) => {
+      const a = new Float32Array(N * 3);
+      for (let k = 0; k < N; k++) {
+        const e = valueAt(run, k);
+        tmp.copy(C0);
+        if (e > 0) { tmp.lerp(CA, Math.pow(Math.min(1, e), 0.5)); if (e > 0.85) tmp.lerp(CH, Math.min(1, (e - 0.85) / 0.15) * 0.35); }
+        else if (e < 0) tmp.lerp(CN, Math.pow(Math.min(1, -e / 0.3), 0.8) * 0.85);
+        a.set([tmp.r, tmp.g, tmp.b], k * 3);
+      }
+      return a;
+    });
+    const absE = data.runs.map((run) => Float32Array.from({ length: N }, (_, k) => Math.min(1, Math.abs(valueAt(run, k)))));
+    const paths = data.runs.map((run) => Array.from({ length: NL }, (_, l) => {
+      let best = idx(l, 0, 0), bv = -1;
+      for (let k = idx(l, 0, 0); k < idx(l + 1, 0, 0); k++) { const e = valueAt(run, k); if (e > bv) { bv = e; best = k; } }
+      return best;
+    }));
+
+    // palette: pulse colour shifts yellow → orange → purple down the tunnel; navy in the fog
+    const cY = new T.Color(PAL.yellow), cO = new T.Color(PAL.orange), cP = new T.Color(PAL.purple);
+    const layerPulse = Array.from({ length: NL }, (_, l) => {
+      const t = l / (NL - 1);
+      return t < 0.5 ? cY.clone().lerp(cO, t / 0.5) : cO.clone().lerp(cP, (t - 0.5) / 0.5);
+    });
+    const cHover = cO.clone().lerp(cY, 0.35);
+
+    // ---------- meshes ----------
+    const geo = new T.BoxGeometry(SIZE, SIZE, SIZE);
+    const shade = [0.86, 0.7, 1.0, 0.58, 0.95, 0.64];
+    const vc = new Float32Array(72);
+    for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) vc.set([shade[f], shade[f], shade[f]], (f * 4 + v) * 3);
+    geo.setAttribute('color', new T.BufferAttribute(vc, 3));
+    const mesh = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ vertexColors: true }), N);
+    mesh.setColorAt(0, C0);
+    scene.add(mesh);
+    const edge = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(SIZE * 1.7, SIZE * 1.7, SIZE * 1.7)), new T.LineBasicMaterial({ color: 0xffd166, fog: false }));
+    edge.visible = false; scene.add(edge);
+
+    const TRAIL = 40;
+    const cometGeo = new T.BufferGeometry();
+    const cometPos = new Float32Array(TRAIL * 3), cometCol = new Float32Array(TRAIL * 3);
+    cometGeo.setAttribute('position', new T.BufferAttribute(cometPos, 3));
+    cometGeo.setAttribute('color', new T.BufferAttribute(cometCol, 3));
+    const comet = new T.Points(cometGeo, new T.PointsMaterial({ size: 0.46, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+    comet.frustumCulled = false; scene.add(comet);
+
+    // ---------- embedding galaxy: PCA of GPT-2 token embeddings, laid around the tunnel ----------
+    const G = views.galaxy, NGall = G.tokens.length;
+    const keep = small ? 2 : 1; // phones: every other star
+    const gIdx: number[] = [];
+    for (let k = 0; k < NGall; k++) if (G.prompt[k] || k % keep === 0) gIdx.push(k);
+    const gWorld = new Float32Array(gIdx.length * 3);
+    gIdx.forEach((k, n) => {
+      let x = G.xyz[k * 3] * 30, y = G.xyz[k * 3 + 1] * 22;
+      const z = 14 - ((Math.max(-1.2, Math.min(1.2, G.xyz[k * 3 + 2])) + 1.2) / 2.4) * 84;
+      const r = Math.hypot(x, y);
+      if (r < 8) { const s = (8 + r * 0.6) / Math.max(r, 1e-3); x *= s; y *= s; } // keep the tunnel's interior clear
+      gWorld.set([x, y, z], n * 3);
+    });
+    const starsOf = (prompt: boolean) => {
+      const sel = gIdx.map((k, n) => [k, n]).filter(([k]) => !!G.prompt[k] === prompt);
+      const pos = new Float32Array(sel.length * 3), col = new Float32Array(sel.length * 3);
+      const cs = new T.Color('#8d97c4'), cp = new T.Color(PAL.yellow);
+      sel.forEach(([, n], m) => {
+        pos.set(gWorld.subarray(n * 3, n * 3 + 3), m * 3);
+        const c = prompt ? cp : cs, b = prompt ? 1 : 0.35 + ((n * 2654435761) % 1000) / 1000 * 0.45;
+        col.set([c.r * b, c.g * b, c.b * b], m * 3);
+      });
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new T.BufferAttribute(col, 3));
+      const pts = new T.Points(geo, new T.PointsMaterial({ size: prompt ? 0.42 : 0.17, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+      scene.add(pts);
+      return pts;
+    };
+    const stars = starsOf(false), promptStars = starsOf(true);
+
+    // ---------- attention arcs: key token → query token on the head's own ring ----------
+    const ROLE_COL: Record<string, import('three').Color> = {
+      'duplicate token': new T.Color(PAL.yellow), induction: new T.Color(PAL.yellow),
+      'S-inhibition': new T.Color(PAL.orange), 'name mover': new T.Color(PAL.purple),
+      'negative name mover': new T.Color('#6b8bd6'),
+    };
+    type Arc = { a: number; b: number; w: number; l: number; col: import('three').Color };
+    const arcsByRun: Arc[][] = views.runs.map((vr) =>
+      vr.attn.flatMap((hd) => hd.w.flatMap((w, key) =>
+        key === 0 || key === hd.q || w < 0.08 ? [] // skip the start-of-text attention sink
+          : [{ a: idx(hd.l, key, 3 + hd.h), b: idx(hd.l, hd.q, 3 + hd.h), w, l: hd.l, col: ROLE_COL[hd.role] ?? cO }])));
+    const MAXA = Math.max(...arcsByRun.map((x) => x.length)), SEG = 22, DOTS = 12;
+    const lineGeo = new T.BufferGeometry(), linePos = new Float32Array(MAXA * SEG * 6), lineCol = new Float32Array(MAXA * SEG * 6);
+    lineGeo.setAttribute('position', new T.BufferAttribute(linePos, 3));
+    lineGeo.setAttribute('color', new T.BufferAttribute(lineCol, 3));
+    const arcLines = new T.LineSegments(lineGeo, new T.LineBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+    arcLines.frustumCulled = false; scene.add(arcLines);
+    const dotGeo = new T.BufferGeometry(), dotPos = new Float32Array(MAXA * DOTS * 3), dotCol = new Float32Array(MAXA * DOTS * 3);
+    dotGeo.setAttribute('position', new T.BufferAttribute(dotPos, 3));
+    dotGeo.setAttribute('color', new T.BufferAttribute(dotCol, 3));
+    const arcDots = new T.Points(dotGeo, new T.PointsMaterial({ size: 0.22, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
+    arcDots.frustumCulled = false; scene.add(arcDots);
+
+    // ---------- labels ----------
+    const mk = (cls: string, text = '') => { const s = document.createElement('span'); s.className = cls; s.textContent = text; labelsEl.appendChild(s); return s; };
+    const layLabs = Array.from({ length: NL }, (_, l) => mk('lay', `layer ${l}`));
+    const tokLabs = Array.from({ length: NP }, () => mk(''));
+    const showTok = (t: string) => t.replace('<|endoftext|>', '⟨bos⟩').trim() || '·';
+    const lineWords = [...document.querySelectorAll<HTMLElement>('#tn-line span')]; let lineAt = -1;
+    const starEl = mk('star'); starEl.style.opacity = '0';
+    let overUI = true, starTick = 0;
+
+    // project cards → pinned tokens
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-fly]')];
+    const pinOf = new Map<string, number>();
+    cards.forEach((c, i) => pinOf.set(c.dataset.fly!, PROJECT_POS[i % PROJECT_POS.length]));
+    const pinned = new Set(pinOf.values());
+
+    // ---------- state ----------
+    let run = 0, prevRun = 0, fadeStart = -1e9, runStart = performance.now();
+    let selected = -1, spin = 0, spinV = 0, camZ = CK[0], parX = 0, parY = 0;
+    let px = -1e4, py = -1e4, pointerOn = false, nx = 0, ny = 0;
+    let dive = 0, diveTarget = 0, divePos = -1;
+    // warp: keep scrolling past the end and you fly through the last ring back to the entrance
+    const WARP_MS = 1600; let warpT = -1, warped = false;
+    const flash = document.getElementById('tn-flash')!;
+    let hasScrolled = scrollY > 40;
+    if (hasScrolled) document.documentElement.classList.add('tn-scrolled');
+    addEventListener('scroll', () => { if (!hasScrolled && scrollY > 40) { hasScrolled = true; document.documentElement.classList.add('tn-scrolled'); } }, { passive: true });
+    function warp() {
+      if (warpT >= 0) return;
+      if (reduce.matches) { scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); return; }
+      warpT = performance.now(); warped = false; select(-1);
+    }
+    const atEnd = () => scrollY >= document.documentElement.scrollHeight - innerHeight - 4;
+    let push = 0, pushTimer = 0;
+    const nudge = (amt: number) => {
+      push += amt; clearTimeout(pushTimer); pushTimer = window.setTimeout(() => (push = 0), 700);
+      if (push > 260) { push = 0; warp(); }
+    };
+    addEventListener('wheel', (e) => { if (atEnd() && e.deltaY > 0) nudge(e.deltaY); else push = 0; }, { passive: true });
+    let touchY = 0;
+    addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+    addEventListener('touchmove', (e) => { if (atEnd()) { const dy = touchY - e.touches[0].clientY; if (dy > 140) { touchY = e.touches[0].clientY; warp(); } } }, { passive: true });
+    addEventListener('keydown', (e) => {
+      if (!['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key) || (e.target as Element)?.closest?.('input,textarea')) return;
+      if (atEnd()) nudge(140);
+    });
+    const t0 = performance.now();
+    const glow = new Float32Array(N), ox = new Float32Array(N), oy = new Float32Array(N), oz = new Float32Array(N);
+    const wx = new Float32Array(N), wy = new Float32Array(N);
+
+    function setRun(k: number) {
+      prevRun = run; run = (k + data.runs.length) % data.runs.length;
+      fadeStart = runStart = performance.now();
+      tokLabs.forEach((s, p) => (s.textContent = showTok(data.runs[run].tokens[p])));
+      if (selected >= 0) select(selected);
+    }
+
+    // ---------- selection ----------
+    const panel = document.getElementById('tn-panel')!, note = document.querySelector('.tn-note')!;
+    function select(k: number) {
+      selected = k;
+      if (k < 0) { panel.hidden = true; edge.visible = false; note.classList.remove('hide'); return; }
+      const e = valueAt(data.runs[run], k);
+      const what = U[k] < 3 ? data.components[U[k]] : `head ${L[k]}.${U[k] - 3}`;
+      document.getElementById('tn-where')!.textContent = `${what} · layer ${L[k]} · token “${showTok(data.runs[run].tokens[P[k]])}”`;
+      document.getElementById('tn-e')!.textContent = e.toFixed(3);
+      const zero = 0.3 / 1.3, at = (Math.max(-0.3, Math.min(1, e)) + 0.3) / 1.3, bar = document.getElementById('tn-bar')!;
+      bar.style.left = `${Math.min(zero, at) * 100}%`; bar.style.width = `${Math.max(0.6, Math.abs(at - zero) * 100)}%`;
+      panel.hidden = false; edge.visible = true;
+      if (innerWidth < 760) note.classList.add('hide');
+    }
+    document.getElementById('tn-close')!.addEventListener('click', () => select(-1));
+    panel.addEventListener('keydown', (e) => {
+      if (selected < 0) return;
+      let l = L[selected], p = P[selected], u = U[selected];
+      switch (e.key) {
+        case 'ArrowLeft': p = Math.max(0, p - 1); break;
+        case 'ArrowRight': p = Math.min(NP - 1, p + 1); break;
+        case 'ArrowUp': l = Math.min(NL - 1, l + 1); break;
+        case 'ArrowDown': l = Math.max(0, l - 1); break;
+        case 'PageUp': u = Math.max(0, u - 1); break;
+        case 'PageDown': u = Math.min(NU - 1, u + 1); break;
+        case 'Escape': select(-1); return;
+        default: return;
+      }
+      e.preventDefault(); select(idx(l, p, u));
+    });
+    const ray = new T.Raycaster(), ndc = new T.Vector2();
+    function pick(x: number, y: number) {
+      ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObject(mesh)[0];
+      if (hit && hit.instanceId !== undefined) { select(hit.instanceId); panel.focus({ preventScroll: true }); }
+      else select(-1);
+    }
+
+    // ---------- pointer (window-level; never blocks the page) ----------
+    const blocked = (t: EventTarget | null) => {
+      const el = t as Element | null;
+      return !el?.closest || !!el.closest('a,button,input,textarea,select,label,summary,dialog,.card,.ct,.tn-panel,.tn-note,.hero-text,.panel,header,footer');
+    };
+    let down: { x: number; y: number; id: number } | null = null, dragged = false, tapTimer = 0;
+    addEventListener('pointermove', (e) => {
+      if (down && down.id === e.pointerId) {
+        if (!dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) dragged = true;
+        if (dragged && e.pointerType === 'mouse') { spinV = (e.clientX - px) * 0.004; spin += spinV; }
+      }
+      px = e.clientX; py = e.clientY; nx = (px / innerWidth) * 2 - 1; ny = (py / innerHeight) * 2 - 1;
+      overUI = blocked(e.target);
+      if (e.pointerType === 'mouse') pointerOn = true;
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => (pointerOn = false));
+    addEventListener('pointerdown', (e) => {
+      if (blocked(e.target)) return;
+      down = { x: e.clientX, y: e.clientY, id: e.pointerId }; dragged = false; spinV = 0; px = e.clientX; py = e.clientY;
+    });
+    addEventListener('pointerup', (e) => {
+      if (!down || down.id !== e.pointerId) return;
+      const was = dragged; down = null; dragged = false;
+      if (!was) {
+        if (e.pointerType !== 'mouse') { pointerOn = true; clearTimeout(tapTimer); tapTimer = window.setTimeout(() => (pointerOn = false), 900); }
+        pick(e.clientX, e.clientY);
+      }
+    });
+    addEventListener('pointercancel', () => { down = null; dragged = false; });
+
+    // ---------- checkpoints from scroll ----------
+    const cks = [...document.querySelectorAll<HTMLElement>('[data-ck]')].sort((a, b) => +a.dataset.ck! - +b.dataset.ck!);
+    let tops: number[] = [];
+    const measure = () => { tops = cks.map((s) => s.getBoundingClientRect().top + scrollY); };
+    function scrollTarget() {
+      if (!tops.length) return CK[0];
+      const s = scrollY + innerHeight * 0.0001;
+      if (s <= tops[0]) return CK[0];
+      for (let i = 0; i < tops.length - 1; i++) {
+        if (s < tops[i + 1]) {
+          const f = (s - tops[i]) / Math.max(1, tops[i + 1] - tops[i]);
+          const e = f * f * (3 - 2 * f);
+          return CK[i] + (CK[Math.min(i + 1, CK.length - 1)] - CK[i]) * e;
+        }
+      }
+      return CK[Math.min(tops.length - 1, CK.length - 1)];
+    }
+
+    // ---------- project dive: card → token on the projects ring ----------
+    const worldOf = (k: number, out: import('three').Vector3) => {
+      const th = th0[k] + spin;
+      return out.set(Math.cos(th) * rad[k] - Math.sin(th) * off[k], Math.sin(th) * rad[k] + Math.cos(th) * off[k], zz[k]);
+    };
+    const anchor = (pos: number) => idx(PROJECT_RING, pos, 3 + 4);
+    (window as any).__tunnel = {
+      // fly a card onto its token, then resolve when the dive has landed
+      fly(slug: string, card: HTMLElement): Promise<void> {
+        const pos = pinOf.get(slug);
+        if (pos === undefined) return Promise.resolve();
+        divePos = pos; diveTarget = 1;
+        if (reduce.matches) { dive = 1; return Promise.resolve(); }
+        const r = card.getBoundingClientRect();
+        const v = worldOf(anchor(pos), new T.Vector3()).project(camera);
+        const tx = (v.x * 0.5 + 0.5) * innerWidth, ty = (-v.y * 0.5 + 0.5) * innerHeight;
+        const g = document.createElement('div');
+        g.className = 'fly-ghost';
+        Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+        document.body.appendChild(g);
+        const anim = g.animate(
+          [
+            { transform: 'translate(0,0) scale(1)', opacity: 1 },
+            { transform: `translate(${tx - r.left - 6}px, ${ty - r.top - 6}px) scale(${12 / r.width}, ${12 / r.height})`, opacity: 0.9, offset: 0.85 },
+            { transform: `translate(${tx - r.left - 6}px, ${ty - r.top - 6}px) scale(${12 / r.width}, ${12 / r.height})`, opacity: 0 },
+          ],
+          { duration: 850, easing: 'cubic-bezier(.6,.05,.3,1)' },
+        );
+        return anim.finished.then(() => { g.remove(); return new Promise((res) => setTimeout(res, 350)); });
+      },
+      back() { diveTarget = 0; },
+      warp,
+    };
+
+    // ---------- frame ----------
+    const dummy = new T.Object3D(), v3 = new T.Vector3(), camR = new T.Vector3(), camU = new T.Vector3(), aim = new T.Vector3();
+    function resize() {
+      renderer.setSize(innerWidth, innerHeight, false);
+      camera.aspect = innerWidth / innerHeight;
+      camera.fov = camera.aspect < 0.8 ? 76 : 62;
+      camera.updateProjectionMatrix();
+      measure();
+    }
+    let last = 0;
+    function frame(now: number) {
+      const dt = last ? Math.min(64, now - last) : 16; last = now;
+      const still = reduce.matches;
+
+      if (!still && now - runStart > RUN_MS) setRun(run + 1);
+      const fa = Math.min(1, (now - fadeStart) / (still ? 1 : FADE_MS)), mix = fa * fa * (3 - 2 * fa);
+
+      // camera: checkpoint flight from scroll, plus the project dive
+      let target = scrollTarget();
+      // until the first scroll, the camera leans into the tunnel every few seconds: an invitation to scroll
+      if (!hasScrolled && !still) target -= 2.4 * Math.pow(Math.max(0, Math.sin(((now - t0) / 5200) * Math.PI * 2)), 4);
+      let warpZ = 0, warpFov = 0;
+      if (warpT >= 0) {
+        const wp = (now - warpT) / WARP_MS;
+        if (wp < 0.5) { const e = wp / 0.5; warpZ = -36 * e * e * e; warpFov = 34 * e * e; }
+        else {
+          if (!warped) { warped = true; scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); camZ = CK[0] + 34; target = CK[0]; }
+          const e = 1 - (wp - 0.5) / 0.5; warpFov = 34 * e * e;
+        }
+        flash.style.opacity = (0.9 * Math.exp(-((wp - 0.5) ** 2) / 0.004)).toFixed(3);
+        if (wp >= 1) { warpT = -1; flash.style.opacity = '0'; }
+      }
+      camZ += (target - camZ) * (still ? 1 : 1 - Math.exp(-dt / (warpT >= 0 && warped ? 260 : 380)));
+      const baseFov = camera.aspect < 0.8 ? 76 : 62;
+      if (Math.abs(camera.fov - (baseFov + warpFov)) > 0.01) { camera.fov = baseFov + warpFov; camera.updateProjectionMatrix(); }
+      const kp = 1 - Math.exp(-dt / 600);
+      parX += ((still ? 0 : nx * 0.9) - parX) * kp; parY += ((still ? 0 : -ny * 0.6) - parY) * kp;
+      dive += (diveTarget - dive) * (still ? 1 : 1 - Math.exp(-dt / 300));
+      const de = dive * dive * (3 - 2 * dive);
+      let cx = parX, cy = parY, cz = camZ + warpZ, lx = parX * 0.2, ly = parY * 0.2, lz = camZ + warpZ - 14;
+      if (divePos >= 0 && de > 0.001) {
+        worldOf(anchor(divePos), aim);
+        cx += (aim.x * 0.45 - cx) * de; cy += (aim.y * 0.45 - cy) * de; cz += (aim.z + 3.2 - cz) * de;
+        lx += (aim.x - lx) * de; ly += (aim.y - ly) * de; lz += (aim.z - lz) * de;
+      }
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(lx, ly, lz);
+      camera.updateMatrixWorld();
+      camR.setFromMatrixColumn(camera.matrixWorld, 0); camU.setFromMatrixColumn(camera.matrixWorld, 1);
+
+      if (!down) { spin += spinV; spinV *= Math.pow(0.92, dt / 16); }
+      if (!still && dive < 0.01) spin += dt * 0.000035;
+
+      const pl = still ? -10 : (((now - t0) % PULSE_EVERY) / PULSE_DUR) * (NL + 1.5) - 0.75;
+      const w = innerWidth, h = innerHeight, R = w < 700 ? 90 : 140;
+      const kG = 1 - Math.exp(-dt / (still ? 60 : 280)), kS = 1 - Math.exp(-dt / 220);
+      const A = runCols[prevRun], B = runCols[run], E = absE[run];
+      const ca = mesh.instanceColor!.array as Float32Array;
+      const onProjects = Math.abs(camZ - CK[1]) < 6;
+
+      for (let k = 0; k < N; k++) {
+        const th = th0[k] + spin, c = Math.cos(th), s = Math.sin(th);
+        const x = c * rad[k] - s * off[k], y = s * rad[k] + c * off[k], z = zz[k];
+        wx[k] = x; wy[k] = y;
+
+        let gT = 0, fx = 0, fy = 0, fz = 0;
+        if (pointerOn) {
+          v3.set(x, y, z).project(camera);
+          if (v3.z < 1) {
+            const sx = (v3.x * 0.5 + 0.5) * w, sy = (-v3.y * 0.5 + 0.5) * h, dx = sx - px, dy = sy - py, d = Math.hypot(dx, dy);
+            if (d < R) {
+              const q = 1 - d / R; gT = q * q * (3 - 2 * q);
+              if (!still) {
+                const f = gT * 0.9 * (Math.max(1, cz - z) * 0.05) / (d + 1);
+                fx = (camR.x * dx - camU.x * dy) * f; fy = (camR.y * dx - camU.y * dy) * f; fz = (camR.z * dx - camU.z * dy) * f;
+              }
+            }
+          }
+        }
+        glow[k] += (gT - glow[k]) * kG;
+        ox[k] += (fx - ox[k]) * kS; oy[k] += (fy - oy[k]) * kS; oz[k] += (fz - oz[k]) * kS;
+
+        const isPin = L[k] === PROJECT_RING && pinned.has(P[k]);
+        const isDive = divePos >= 0 && L[k] === PROJECT_RING && P[k] === divePos;
+        dummy.position.set(x + ox[k], y + oy[k], z + oz[k]);
+        dummy.rotation.set(0, 0, th);
+        dummy.scale.setScalar(1 + glow[k] * 0.25 + (k === selected ? 0.25 : 0) + (isDive ? de * 0.35 : 0));
+        dummy.updateMatrix();
+        mesh.setMatrixAt(k, dummy.matrix);
+
+        // colour = measured (cross-faded) + decorative light in the sunset palette
+        const j = k * 3;
+        let r = A[j] + (B[j] - A[j]) * mix, g = A[j + 1] + (B[j + 1] - A[j + 1]) * mix, b = A[j + 2] + (B[j + 2] - A[j + 2]) * mix;
+        const dl = pl - L[k], pulse = Math.exp(-(dl * dl) / 0.35) * (0.06 + E[k] * 0.6);
+        if (pulse > 0.002) { const pc = layerPulse[L[k]], m = Math.min(1, pulse); r += (pc.r - r) * m; g += (pc.g - g) * m; b += (pc.b - b) * m; }
+        const hv = glow[k] * 0.32;
+        if (hv > 0.002) { r += (cHover.r - r) * hv; g += (cHover.g - g) * hv; b += (cHover.b - b) * hv; }
+        const pinLift = isDive ? 0.15 + de * 0.6 : isPin && onProjects ? 0.12 + 0.08 * Math.sin(now / 700 + P[k]) : 0;
+        if (pinLift > 0) { r += (cY.r - r) * pinLift; g += (cY.g - g) * pinLift; b += (cY.b - b) * pinLift; }
+        if (k === selected) { r += (cY.r - r) * 0.3; g += (cY.g - g) * 0.3; b += (cY.b - b) * 0.3; }
+        ca[j] = r; ca[j + 1] = g; ca[j + 2] = b;
+      }
+      mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true;
+
+      // comet: head yellow, tail orange → purple, along the strongest measured cell per layer
+      const path = paths[run];
+      for (let q = 0; q < TRAIL; q++) {
+        const at = pl - q * 0.06, j = q * 3;
+        if (still || at < 0 || at > NL - 1) { cometPos[j + 2] = 999; cometCol[j] = cometCol[j + 1] = cometCol[j + 2] = 0; continue; }
+        const l0 = Math.floor(at), l1 = Math.min(NL - 1, l0 + 1), f = at - l0, ff = f * f * (3 - 2 * f), a0 = path[l0], a1 = path[l1];
+        cometPos[j] = wx[a0] + (wx[a1] - wx[a0]) * ff; cometPos[j + 1] = wy[a0] + (wy[a1] - wy[a0]) * ff; cometPos[j + 2] = zz[a0] + (zz[a1] - zz[a0]) * f;
+        const t = q / TRAIL, fade = Math.pow(1 - t, 1.6);
+        tmp.copy(cY).lerp(cO, Math.min(1, t * 2)).lerp(cP, Math.max(0, t * 2 - 1));
+        cometCol[j] = tmp.r * fade; cometCol[j + 1] = tmp.g * fade; cometCol[j + 2] = tmp.b * fade;
+      }
+      cometGeo.attributes.position.needsUpdate = true; cometGeo.attributes.color.needsUpdate = true;
+
+      // galaxy turns slowly against the tunnel
+      stars.rotation.z = promptStars.rotation.z = -spin * 0.35;
+
+      // attention arcs: line + dots flowing from the attended (key) token to the reading (query) token
+      const arcs = arcsByRun[run], flow = still ? 0.5 : ((now - t0) / 2200) % 1;
+      const qa = new T.Vector3(), qb = new T.Vector3();
+      for (let n = 0; n < MAXA; n++) {
+        const arc = arcs[n];
+        const lj = n * SEG * 6, dj = n * DOTS * 3;
+        if (!arc) { linePos.fill(0, lj, lj + SEG * 6); lineCol.fill(0, lj, lj + SEG * 6); dotCol.fill(0, dj, dj + DOTS * 3); continue; }
+        worldOf(arc.a, qa); worldOf(arc.b, qb);
+        const mx = (qa.x + qb.x) * 0.16, my = (qa.y + qb.y) * 0.16, mz = qa.z + 0.9; // bow toward the axis
+        const dl = pl - arc.l, boost = 1 + 2.2 * Math.exp(-(dl * dl) / 0.5);
+        const bz = (t: number, o: Float32Array, j: number) => {
+          const u = 1 - t;
+          o[j] = u * u * qa.x + 2 * u * t * mx + t * t * qb.x; o[j + 1] = u * u * qa.y + 2 * u * t * my + t * t * qb.y; o[j + 2] = u * u * qa.z + 2 * u * t * mz + t * t * qb.z;
+        };
+        const li = Math.min(1, arc.w * 0.55 * boost) * mix;
+        for (let s = 0; s < SEG; s++) {
+          bz(s / SEG, linePos, lj + s * 6); bz((s + 1) / SEG, linePos, lj + s * 6 + 3);
+          for (const o of [0, 3]) lineCol.set([arc.col.r * li, arc.col.g * li, arc.col.b * li], lj + s * 6 + o);
+        }
+        for (let d = 0; d < DOTS; d++) {
+          const t = (flow + d / DOTS) % 1, b = Math.sin(Math.PI * t) * Math.min(1, arc.w * 1.4 * boost) * mix;
+          bz(t, dotPos, dj + d * 3);
+          dotCol.set([arc.col.r * b, arc.col.g * b, arc.col.b * b], dj + d * 3);
+        }
+      }
+      lineGeo.attributes.position.needsUpdate = true; lineGeo.attributes.color.needsUpdate = true;
+      dotGeo.attributes.position.needsUpdate = true; dotGeo.attributes.color.needsUpdate = true;
+
+      if (selected >= 0) { edge.position.set(wx[selected] + ox[selected], wy[selected] + oy[selected], zz[selected] + oz[selected]); edge.rotation.set(0, 0, th0[selected] + spin); }
+      renderer.render(scene, camera);
+      if (mesh.boundingSphere === null) mesh.computeBoundingSphere();
+
+      // labels: layer numbers at ring tops; tokens around the nearest ring ahead
+      const ahead = Math.max(0, Math.min(NL - 1, Math.ceil((3 - cz) / GAP)));
+      for (let l = 0; l < NL; l++) {
+        const z = -l * GAP, dist = cz - z;
+        v3.set(0, R_HEAD + 2.1, z).project(camera);
+        const op = v3.z < 1 && dist > 1.5 ? Math.min(1, (dist - 1.5) / 4) * Math.max(0, 1 - dist / 38) : 0;
+        layLabs[l].style.opacity = (op * (1 - de)).toFixed(2);
+        layLabs[l].style.transform = `translate(${((v3.x * 0.5 + 0.5) * w) | 0}px,${((-v3.y * 0.5 + 0.5) * h) | 0}px) translate(-50%,-50%)`;
+      }
+      for (let p = 0; p < NP; p++) {
+        const k = idx(ahead, p, 13), th = th0[k] + spin, rr = R_HEAD + 3 * STEP + 0.9;
+        v3.set(Math.cos(th) * rr, Math.sin(th) * rr, -ahead * GAP).project(camera);
+        const dist = cz + ahead * GAP;
+        tokLabs[p].className = ahead === PROJECT_RING && pinned.has(p) ? 'pin' : '';
+        tokLabs[p].style.opacity = (v3.z < 1 ? Math.min(0.9, Math.max(0, (dist - 1) / 4)) * Math.max(0, 1 - dist / 30) : 0).toFixed(2);
+        tokLabs[p].style.transform = `translate(${((v3.x * 0.5 + 0.5) * w) | 0}px,${((-v3.y * 0.5 + 0.5) * h) | 0}px) translate(-50%,-50%)`;
+      }
+      // the note: one more word per layer passed
+      const reveal = warpT >= 0 ? -1 : Math.min(lineWords.length - 1, ahead);
+      if (reveal !== lineAt) {
+        lineAt = reveal;
+        lineWords.forEach((el, n) => { el.classList.toggle('on', n <= reveal); el.classList.toggle('now', n === reveal); });
+      }
+
+      // star hover: name the nearest embedding under the cursor
+      if (pointerOn && !overUI && (starTick++ & 1) === 0) {
+        stars.updateMatrixWorld();
+        let best = -1, bd = 81, bx = 0, by = 0;
+        for (let n = 0; n < gIdx.length; n++) {
+          v3.set(gWorld[n * 3], gWorld[n * 3 + 1], gWorld[n * 3 + 2]).applyMatrix4(stars.matrixWorld).project(camera);
+          if (v3.z >= 1) continue;
+          const sx = (v3.x * 0.5 + 0.5) * w, sy = (-v3.y * 0.5 + 0.5) * h, d = (sx - px) ** 2 + (sy - py) ** 2;
+          if (d < bd) { bd = d; best = n; bx = sx; by = sy; }
+        }
+        if (best >= 0) {
+          starEl.textContent = G.tokens[gIdx[best]].trim();
+          starEl.style.transform = `translate(${(bx + 10) | 0}px,${(by - 18) | 0}px)`;
+          starEl.style.opacity = '1';
+        } else starEl.style.opacity = '0';
+      } else if (!pointerOn || overUI) starEl.style.opacity = '0';
+
+      requestAnimationFrame(frame);
+    }
+
+    resize(); setRun(0); prevRun = 0; fadeStart = -1e9;
+    addEventListener('resize', resize);
+    new ResizeObserver(measure).observe(document.body);
+    requestAnimationFrame(frame);
+  }
+
+  if (document.readyState === 'complete') init(); else addEventListener('load', () => init(), { once: true });
+</script>

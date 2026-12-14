@@ -1,24 +1,26 @@
 ---
 import { statusLabel, type Project } from '../data/projects';
-interface Props { project: Project; }
-const { project: p } = Astro.props;
+interface Props { project: Project; fly?: boolean; }
+const { project: p, fly = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const href = `${base}/projects/${p.slug}/`;
 const label = statusLabel[p.status];
 ---
-<article class="card">
+<article class="card" data-fly={fly ? p.slug : undefined}>
   {p.image && (
     <img src={base + p.image.src} alt={p.image.alt} loading="lazy" decoding="async" width="640" height="360" />
   )}
   <div class="body">
     {label && <p class="status">{label}</p>}
-    <h3><a href={href}>{p.title}</a></h3>
+    <h3><a class="card-link" href={href}>{p.title}</a></h3>
     <p class="sum">{p.summary}</p>
     {p.tags.length > 0 && (
       <ul class="tags" aria-label="Tags">{p.tags.map((t) => <li class="tag">{t}</li>)}</ul>
     )}
-    {p.links.length > 0 && (
+    {p.links.length > 0 ? (
       <p class="links">{p.links.map((l) => <a href={l.url}>{l.label}</a>)}</p>
+    ) : (
+      <p class="missing mono">Links: to be added</p>
     )}
   </div>
 </article>
@@ -34,5 +36,6 @@ const label = statusLabel[p.status];
   h3 a::after { content: ''; position: absolute; inset: 0; }
   .sum { font-size: 15.5px; margin: 0 0 18px; }
   .tags { list-style: none; padding: 0; margin: auto 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .missing { margin: 14px 0 0; font-size: 11.5px; color: var(--dim); }
   .links { position: relative; z-index: 1; display: flex; gap: 16px; margin: 14px 0 0; font-size: 15px; }
 </style>

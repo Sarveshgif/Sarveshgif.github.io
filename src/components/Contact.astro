@@ -1,0 +1,127 @@
+---
+import { site } from '../data/site';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const connected = !!site.contactFormKey;
+---
+<div class="ct">
+  <div class="ct-head">
+    <p class="eyebrow ct-eyebrow">End of the tunnel</p>
+    <h2>Say hello</h2>
+    <ul class="ct-links">
+      {site.email && (
+        <li>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+          <button type="button" class="ct-copy" data-copy={site.email} aria-label="Copy email address">Copy</button>
+        </li>
+      )}
+      {site.linkedin && <li><a href={site.linkedin}>LinkedIn</a></li>}
+      {site.github && <li><a href={site.github}>GitHub</a></li>}
+      {site.resume && <li><a href={base + site.resume}>Résumé (PDF)</a></li>}
+    </ul>
+  </div>
+
+  <div class="ct-chat">
+    <ol class="ct-thread" id="ct-thread" aria-live="polite" aria-label="Conversation">
+      <li class="msg them">Hi, I'm Sarvesh. Leave a note here and it lands straight in my inbox. I'll reply by email.</li>
+    </ol>
+    <form class="ct-form" id="ct-form" data-key={site.contactFormKey} novalidate>
+      <label class="sr-only" for="ct-msg">Message</label>
+      <textarea id="ct-msg" name="message" rows="3" required placeholder="Write a message…"></textarea>
+      <div class="ct-row">
+        <label class="sr-only" for="ct-email">Your email</label>
+        <input id="ct-email" name="email" type="email" required autocomplete="email" placeholder="Your email, so I can reply" />
+        <button type="submit" class="ct-send">Send</button>
+      </div>
+      <input type="checkbox" name="botcheck" class="ct-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <p class="ct-status mono" id="ct-status" role="status">
+        {connected ? 'Messages are delivered by email via Web3Forms.' : 'Form not connected yet: use the email link above for now.'}
+      </p>
+    </form>
+  </div>
+</div>
+
+<style>
+  .ct { --ink: #0a0907; --edge: rgba(201, 162, 74, 0.35); width: 100%; max-width: 880px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 28px; background: rgba(10, 9, 7, 0.9); border: 1px solid var(--edge); border-radius: 18px; padding: clamp(20px, 3vw, 32px); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 30px 80px rgba(255, 140, 66, 0.08); }
+  .ct-eyebrow { color: var(--gold); }
+  .ct h2 { color: #f4ede0; }
+  .ct-links { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+  .ct-links li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ct-links a { color: #f4ede0; text-decoration-color: var(--edge); }
+  .ct-links a:hover { color: var(--orange); text-decoration-color: var(--orange); }
+  .ct-copy { font: 12px var(--mono); color: var(--gold); background: none; border: 1px solid var(--edge); border-radius: 999px; padding: 4px 10px; min-height: 30px; cursor: pointer; }
+  .ct-copy:hover { border-color: var(--gold); }
+
+  .ct-chat { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .ct-thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 240px; overflow: auto; }
+  .msg { max-width: 86%; padding: 10px 14px; border-radius: 16px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+  .msg.them { align-self: flex-start; background: #17140f; border: 1px solid var(--edge); color: #e9e1d2; border-bottom-left-radius: 4px; }
+  .msg.me { align-self: flex-end; background: linear-gradient(135deg, #ff8c42, #e8692b); color: #1a0e05; border-bottom-right-radius: 4px; }
+  .msg.tick { align-self: flex-end; background: none; padding: 0 4px; font: 12px var(--mono); color: var(--gold); }
+  .msg.tick.err { color: #ff9b7a; }
+  .ct-form { display: grid; gap: 10px; }
+  .ct-form textarea, .ct-form input[type='email'] { width: 100%; font: 15px var(--sans); color: #f4ede0; background: #12100c; border: 1px solid var(--edge); border-radius: 12px; padding: 10px 12px; resize: vertical; }
+  .ct-form textarea:focus, .ct-form input:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255, 140, 66, 0.18); }
+  .ct-row { display: flex; gap: 10px; }
+  .ct-row input { flex: 1; min-width: 0; }
+  .ct-send { font: 500 15px var(--sans); color: #1a0e05; background: var(--orange); border: 0; border-radius: 12px; padding: 0 20px; min-height: 44px; cursor: pointer; transition: background 0.4s var(--ease); }
+  .ct-send:hover { background: var(--yellow); }
+  .ct-send[disabled] { opacity: 0.5; cursor: wait; }
+  .ct-hp { position: absolute; left: -9999px; }
+  .ct-status { margin: 0; font-size: 11.5px; color: #8f8574; }
+  @media (max-width: 760px) { .ct { grid-template-columns: 1fr; } .ct-row { flex-direction: column; } }
+</style>
+
+<script>
+  const form = document.getElementById('ct-form') as HTMLFormElement | null;
+  const thread = document.getElementById('ct-thread')!;
+  const status = document.getElementById('ct-status')!;
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Copy failed'; }
+      setTimeout(() => (b.textContent = 'Copy'), 1800);
+    }),
+  );
+  const bubble = (cls: string, text: string) => {
+    const li = document.createElement('li');
+    li.className = `msg ${cls}`; li.textContent = text;
+    thread.appendChild(li); thread.scrollTop = thread.scrollHeight;
+    return li;
+  };
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = (form.elements.namedItem('message') as HTMLTextAreaElement).value.trim();
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value.trim();
+    const bot = (form.elements.namedItem('botcheck') as HTMLInputElement).checked;
+    if (!msg) { status.textContent = 'Write a message first.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Add a valid email so I can reply.'; return; }
+    const key = form.dataset.key;
+    bubble('me', msg);
+    const tick = bubble('tick', 'sending…');
+    const send = form.querySelector<HTMLButtonElement>('.ct-send')!;
+    send.disabled = true;
+    try {
+      if (!key) throw new Error('not-connected');
+      if (bot) throw new Error('blocked');
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: key, subject: 'New message from your portfolio', from_name: 'Portfolio contact form', email, replyto: email, message: msg }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.success) throw new Error(out.message || `HTTP ${res.status}`);
+      tick.textContent = '✓ delivered to Sarvesh’s inbox';
+      bubble('them', `Got it, thanks! I'll reply to ${email}.`);
+      status.textContent = 'Delivered. The email service confirmed it accepted your message.';
+      form.reset();
+    } catch (err) {
+      const notConnected = (err as Error).message === 'not-connected';
+      tick.classList.add('err');
+      tick.textContent = notConnected ? '✕ not sent: form not connected yet' : '✕ not sent';
+      status.textContent = notConnected
+        ? 'This form is not connected yet, so nothing was sent. Please use the email link instead.'
+        : `Couldn't send (${(err as Error).message}). Your message is still in the box: please try again or use the email link.`;
+      if (!notConnected) (form.elements.namedItem('message') as HTMLTextAreaElement).value = msg;
+    } finally { send.disabled = false; }
+  });
+</script>

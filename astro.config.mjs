@@ -7,4 +7,6 @@ export default defineConfig({
   site: 'https://sarveshgif.github.io',
   base: '/',
   trailingSlash: 'always',
+  // Hide Astro's floating developer toolbar in local preview.
+  devToolbar: { enabled: false },
 });
