@@ -11,7 +11,7 @@ export const site = {
   glance: [
     { label: 'Based in', items: ['San Francisco, CA'] },
     { label: 'Previously', items: ['Deloitte ML', 'ISC: AI Research & Development'] },
-    { label: 'Studied at', items: ['UC Davis'] },
+    { label: 'Studied at', items: ['University of California, Davis'] },
     { label: 'Focus', items: ['Deep learning', 'ML systems', 'Inference optimization and model performance', 'Software engineering'] },
   ],
 
@@ -29,8 +29,8 @@ export const site = {
 
   // Background entries, newest first. Fill in or delete as you like.
   background: [
-    { title: 'M.S. Computer Science', org: 'UC Davis', period: 'Placeholder: dates', note: '' },
-    { title: 'Research', org: 'Placeholder: lab or group', period: 'Placeholder: dates', note: 'Placeholder: one line on the research.' },
-    { title: 'Placeholder: role', org: 'Deloitte', period: 'Placeholder: dates', note: 'Placeholder: one line on the work.' },
+    { title: 'M.S. Computer Science', org: 'University of California, Davis', period: '', note: '' },
+    { title: 'AI Research & Development', org: 'ISC', period: '', note: '' },
+    { title: 'Machine Learning', org: 'Deloitte', period: '', note: '' },
   ],
 };

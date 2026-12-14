@@ -65,7 +65,7 @@ const building = projects.filter((p) => p.section === 'building');
           <h2 id="exp-h">Experience and education</h2>
           <ul class="bg">
             {site.background.map((b) => (
-              <li><span class="mono period">{b.period}</span><div><h3>{b.title}{b.org && <span class="org">, {b.org}</span>}</h3>{b.note && <p>{b.note}</p>}</div></li>
+              <li class={b.period ? '' : 'noperiod'}>{b.period && <span class="mono period">{b.period}</span>}<div><h3>{b.org || b.title}</h3>{b.org && <p class="sub-role">{b.title}</p>}{b.note && <p>{b.note}</p>}</div></li>
             ))}
           </ul>
           {site.resume && <p><a class="btn primary" href={base + site.resume}>Download résumé (PDF)</a></p>}
@@ -146,7 +146,9 @@ const building = projects.filter((p) => p.section === 'building');
   @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
   .bg { list-style: none; margin: 18px 0 22px; padding: 0; }
   .bg li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
-  .bg h3 { margin: 0 0 4px; font-size: 16.5px; }
+  .bg h3 { margin: 0 0 2px; font-size: 17px; font-family: var(--display); color: var(--head); }
+  .bg li.noperiod { grid-template-columns: 1fr; }
+  .bg .sub-role { color: var(--amber); font-size: 14.5px; }
   .org { color: var(--text); font-weight: 400; }
   .bg p { margin: 0; font-size: 15px; }
   .period { color: var(--dim); padding-top: 3px; font-size: 12px; }
