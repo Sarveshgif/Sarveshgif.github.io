@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import Tunnel from '../components/Tunnel.astro';
 import Contact from '../components/Contact.astro';
+import Icon from '../components/Icon.astro';
 import { projects, statusLabel } from '../data/projects';
 import { site } from '../data/site';
 
@@ -20,16 +21,17 @@ const building = projects.filter((p) => p.section === 'building');
         <h1>{site.name}</h1>
         <p class="role">{site.role}</p>
         <p class="intro">{site.intro}</p>
+        <dl class="glance">
+          {site.glance.map((g) => (
+            <div><dt>{g.label}</dt><dd>{g.items.map((i) => <span>{i}</span>)}</dd></div>
+          ))}
+        </dl>
         <nav class="quick" aria-label="Quick links">
-          <p class="mono qlab">Projects</p>
-          <ul class="chips">
-            {selected.map((p) => <li><a href={`${base}/projects/${p.slug}/`} data-open={p.slug}>{p.title}</a></li>)}
-          </ul>
           <p class="cta">
-            {site.resume && <a class="btn primary" href={base + site.resume}>Résumé</a>}
-            {site.github && <a class="btn" href={site.github}>GitHub</a>}
-            {site.linkedin && <a class="btn" href={site.linkedin}>LinkedIn</a>}
-            <a class="btn" href="#contact">Contact</a>
+            {site.resume && <a class="btn primary" href={base + site.resume}><Icon name="resume" />Résumé</a>}
+            {site.github && <a class="btn" href={site.github}><Icon name="github" />GitHub</a>}
+            {site.linkedin && <a class="btn" href={site.linkedin}><Icon name="linkedin" />LinkedIn</a>}
+            <a class="btn" href="#contact"><Icon name="chat" />Contact</a>
           </p>
         </nav>
       </div>
@@ -57,7 +59,7 @@ const building = projects.filter((p) => p.section === 'building');
   <!-- checkpoint 2: experience -->
   <section class="ck" id="experience" data-ck="2" aria-labelledby="exp-h">
     <div class="wrap">
-      <div class="panel two">
+      <div class={building.length > 0 ? "panel two" : "panel"}>
         <div>
           <p class="eyebrow">Layer 7 · Background</p>
           <h2 id="exp-h">Experience and education</h2>
@@ -68,14 +70,16 @@ const building = projects.filter((p) => p.section === 'building');
           </ul>
           {site.resume && <p><a class="btn primary" href={base + site.resume}>Download résumé (PDF)</a></p>}
         </div>
-        <div>
-          <p class="eyebrow">Building now</p>
-          <ul class="blist">
-            {building.map((p) => (
-              <li><span class="status">{statusLabel[p.status] ?? ''}</span><a href={`${base}/projects/${p.slug}/`}>{p.title}</a></li>
-            ))}
-          </ul>
-        </div>
+        {building.length > 0 && (
+          <div>
+            <p class="eyebrow">Building now</p>
+            <ul class="blist">
+              {building.map((p) => (
+                <li><span class="status">{statusLabel[p.status] ?? ''}</span><a href={`${base}/projects/${p.slug}/`}>{p.title}</a></li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   </section>
@@ -100,15 +104,23 @@ const building = projects.filter((p) => p.section === 'building');
   .ck { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 116px 0 72px; scroll-snap-align: start; position: relative; z-index: 1; border: 0; }
   .ck > .wrap { width: 100%; max-width: 1180px; }
 
-  .hero-text { max-width: 600px; padding: 28px; margin-left: -28px; border-radius: 24px; background: radial-gradient(ellipse at 25% 45%, rgba(9, 11, 18, 0.85), rgba(9, 11, 18, 0.45) 60%, transparent 80%); }
+  .hero-text { position: relative; max-width: 600px; padding: 40px 44px; margin-left: -44px; }
+  /* soft, edgeless scrim: darkens and slightly blurs the tunnel right behind the text, fades out to nothing */
+  .hero-text::before { content: ''; position: absolute; inset: -40px -80px -40px -60px; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse 60% 55% at 42% 48%, rgba(9, 11, 18, 0.78), rgba(9, 11, 18, 0.5) 55%, rgba(9, 11, 18, 0) 100%);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    mask-image: radial-gradient(ellipse 62% 58% at 42% 48%, #000 45%, transparent 100%); -webkit-mask-image: radial-gradient(ellipse 62% 58% at 42% 48%, #000 45%, transparent 100%); }
+  .hero-text h1, .hero-text .role, .hero-text .intro { text-shadow: 0 0 22px rgba(9, 11, 18, 0.95), 0 1px 2px rgba(0, 0, 0, 0.85); }
+  @media (max-width: 760px) { .hero-text { padding: 28px 20px; margin-left: -20px; } }
   .hero-text h1 { font-size: clamp(40px, 6vw, 64px); margin-bottom: 0.25em; }
-  .role { color: var(--head); font-size: clamp(18px, 1.8vw, 21px); margin-bottom: 0.7em; }
+  .role { color: var(--amber); font-family: var(--display); font-weight: 500; font-size: clamp(19px, 1.9vw, 23px); margin-bottom: 0.7em; }
   .intro { font-size: 16.5px; max-width: 46ch; }
+  .glance { margin: 16px 0 22px; padding-left: 12px; border-left: 2px solid var(--amber-line); display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; text-shadow: 0 0 18px rgba(9, 11, 18, 0.95), 0 1px 2px rgba(0, 0, 0, 0.8); }
+  .glance div { display: contents; }
+  .glance dt { font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); line-height: 1.6; padding-top: 0.25em; }
+  .glance dd { margin: 0; font-family: var(--display); font-weight: 500; font-size: 15.5px; line-height: 1.5; color: var(--head); }
+  .glance span:not(:last-child)::after { content: '·'; margin: 0 0.45em; color: var(--amber); opacity: 0.6; }
   .quick { margin-top: 26px; }
-  .qlab { color: var(--dim); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 8px; }
-  .chips { list-style: none; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; text-decoration: none; color: var(--head); background: rgba(20, 33, 61, 0.55); border: 1px solid rgba(255, 209, 102, 0.25); transition: border-color 0.4s var(--ease), color 0.4s var(--ease); }
-  .chips a:hover { border-color: var(--yellow); color: var(--yellow); }
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
   .cta :global(.btn:not(.primary)) { background: rgba(9, 11, 18, 0.6); }
   .cue { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: var(--head); transition: opacity 0.8s var(--ease); }
@@ -160,17 +172,6 @@ const building = projects.filter((p) => p.section === 'building');
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab etc. still works
       e.preventDefault();
       openProject(card, link.href);
-    });
-  });
-  // hero chips: fly down to the projects ring, dock, then open
-  document.querySelectorAll<HTMLAnchorElement>('[data-open]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-      const card = document.querySelector<HTMLElement>(`[data-fly="${a.dataset.open}"]`);
-      if (!card) return;
-      e.preventDefault();
-      document.getElementById('work')!.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' });
-      setTimeout(() => openProject(card, a.href), reduce.matches ? 0 : 1100);
     });
   });
   // coming back with the browser's Back button: undo the dive

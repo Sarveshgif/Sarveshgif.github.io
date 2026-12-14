@@ -70,10 +70,11 @@ const u = (p: string) => base.replace(/\/$/, '') + p;
     --head: #e6e7e8;
     --accent: #7cc4c8;
     --accent-dim: rgba(124, 196, 200, 0.14);
-    --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+    --mono: 'Zen Kaku Gothic New', system-ui, sans-serif;
+    --code: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
     --sans: 'Zen Kaku Gothic New', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --display: 'Shippori Mincho', 'Iowan Old Style', Georgia, serif;
-    --navy: #14213d; --orange: #ff8c42; --yellow: #ffd166; --purple: #9b5de5; --gold: #c9a24a;
+    --navy: #14213d; --orange: #ff8c42; --yellow: #ffd166; --purple: #9b5de5; --gold: #c9a24a; --amber: #e9be7a; --amber-line: rgba(233, 190, 122, 0.28); --amber-wash: rgba(233, 190, 122, 0.1);
     --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   }
   *, *::before, *::after { box-sizing: border-box; }
@@ -88,26 +89,27 @@ const u = (p: string) => base.replace(/\/$/, '') + p;
   a { color: var(--head); text-decoration-color: var(--line); text-underline-offset: 3px; transition: color 0.4s var(--ease), text-decoration-color 0.4s var(--ease); }
   a:hover { color: var(--accent); text-decoration-color: var(--accent); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
-  .mono { font-family: var(--mono); font-size: 13px; letter-spacing: 0.02em; }
-  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; }
+  .mono { font-family: var(--mono); font-weight: 500; font-size: 13px; letter-spacing: 0.06em; }
+  .eyebrow { font-family: var(--mono); font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 0 0 14px; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .skip { position: absolute; left: 12px; top: -48px; background: var(--head); color: var(--bg); padding: 8px 12px; z-index: 10; }
   .skip:focus { top: 12px; }
 
   .top { border-bottom: 1px solid var(--line); }
   .top-in { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; flex-wrap: wrap; }
-  .brand { text-decoration: none; color: var(--head); font-weight: 500; }
-  .top nav { display: flex; gap: clamp(14px, 3vw, 28px); flex-wrap: wrap; }
-  .top nav a { text-decoration: none; color: var(--text); font-size: 15px; padding: 10px 0; }
-  .top nav a:hover { color: var(--accent); }
+  .brand { text-decoration: none; color: var(--head); font-weight: 500; transition: color 0.3s var(--ease); }
+  .brand:hover { color: var(--amber); }
+  .top nav { display: flex; gap: clamp(14px, 2.6vw, 26px); flex-wrap: wrap; }
+  .top nav a { position: relative; text-decoration: none; color: var(--text); font-size: 15px; padding: 10px 0; transition: color 0.3s var(--ease); }
+  .top nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 4px; height: 1px; background: var(--amber); transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--ease); }
+  .top nav a:hover, .top nav a:focus-visible { color: var(--amber); }
+  .top nav a:hover::after, .top nav a:focus-visible::after { transform: scaleX(1); }
 
   section { padding: clamp(56px, 9vw, 112px) 0; }
   section + section { border-top: 1px solid var(--line); }
 
-  .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--head); font-size: 15px; transition: border-color 0.5s var(--ease), color 0.5s var(--ease), background 0.5s var(--ease); }
-  .btn:hover { border-color: var(--accent); color: var(--accent); }
-  .btn.primary { background: var(--head); color: var(--bg); border-color: var(--head); }
-  .btn.primary:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px; border: 1px solid var(--amber-line); border-radius: 999px; text-decoration: none; color: var(--amber); font-size: 15px; transition: border-color 0.3s var(--ease), color 0.3s var(--ease), background 0.3s var(--ease); }
+  .btn:hover, .btn:focus-visible { background: var(--amber-wash); border-color: var(--amber); color: #f6dcae; }
 
   .tag { font-family: var(--mono); font-size: 12px; color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
   .status { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }

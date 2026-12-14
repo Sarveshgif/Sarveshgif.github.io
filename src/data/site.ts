@@ -7,8 +7,13 @@ export const site = {
   intro:
     'I work across the stack that turns data and models into working systems: services, data pipelines, machine learning and the infrastructure that runs them.',
 
-  // The line that builds word by word as you fly down the tunnel (one word per layer, 12 words).
-  note: 'I measure before I claim, and ship what I can stand behind.',
+  // Quick read under the intro: one row each, label then value(s).
+  glance: [
+    { label: 'Based in', items: ['San Francisco, CA'] },
+    { label: 'Previously', items: ['Deloitte ML', 'ISC: AI Research & Development'] },
+    { label: 'Studied at', items: ['UC Davis'] },
+    { label: 'Focus', items: ['Deep learning', 'ML systems', 'Inference optimization and model performance', 'Software engineering'] },
+  ],
 
   // Put your résumé at public/resume.pdf (replace the placeholder file).
   resume: '/resume.pdf',
@@ -18,9 +23,9 @@ export const site = {
   linkedin: 'https://www.linkedin.com/in/sarveshgif',
   email: 'sarveshhalbe@gmail.com',
 
-  // Contact form: free access key from https://web3forms.com (sent to the email above).
-  // Leave empty and the form shows "not connected yet" instead of pretending to send.
-  contactFormKey: '',
+  // Contact form: messages go to the email above through FormSubmit (https://formsubmit.co),
+  // no account needed. The first message triggers a one-time "Activate" email; click it once.
+  contactForm: true,
 
   // Background entries, newest first. Fill in or delete as you like.
   background: [

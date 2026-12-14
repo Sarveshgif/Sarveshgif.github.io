@@ -1,7 +1,8 @@
 ---
 import { site } from '../data/site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const connected = !!site.contactFormKey;
+import Icon from './Icon.astro';
+const connected = site.contactForm && !!site.email;
 ---
 <div class="ct">
   <div class="ct-head">
@@ -10,13 +11,15 @@ const connected = !!site.contactFormKey;
     <ul class="ct-links">
       {site.email && (
         <li>
-          <a href={`mailto:${site.email}`}>{site.email}</a>
+          <a class="ct-pill" href={`mailto:${site.email}`}><Icon name="mail" />{site.email}</a>
           <button type="button" class="ct-copy" data-copy={site.email} aria-label="Copy email address">Copy</button>
         </li>
       )}
-      {site.linkedin && <li><a href={site.linkedin}>LinkedIn</a></li>}
-      {site.github && <li><a href={site.github}>GitHub</a></li>}
-      {site.resume && <li><a href={base + site.resume}>Résumé (PDF)</a></li>}
+      <li class="ct-row">
+        {site.linkedin && <a class="ct-pill" href={site.linkedin}><Icon name="linkedin" />LinkedIn</a>}
+        {site.github && <a class="ct-pill" href={site.github}><Icon name="github" />GitHub</a>}
+        {site.resume && <a class="ct-pill" href={base + site.resume}><Icon name="resume" />Résumé</a>}
+      </li>
     </ul>
   </div>
 
@@ -24,7 +27,7 @@ const connected = !!site.contactFormKey;
     <ol class="ct-thread" id="ct-thread" aria-live="polite" aria-label="Conversation">
       <li class="msg them">Hi, I'm Sarvesh. Leave a note here and it lands straight in my inbox. I'll reply by email.</li>
     </ol>
-    <form class="ct-form" id="ct-form" data-key={site.contactFormKey} novalidate>
+    <form class="ct-form" id="ct-form" data-to={connected ? site.email : ""} novalidate>
       <label class="sr-only" for="ct-msg">Message</label>
       <textarea id="ct-msg" name="message" rows="3" required placeholder="Write a message…"></textarea>
       <div class="ct-row">
@@ -34,7 +37,7 @@ const connected = !!site.contactFormKey;
       </div>
       <input type="checkbox" name="botcheck" class="ct-hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
       <p class="ct-status mono" id="ct-status" role="status">
-        {connected ? 'Messages are delivered by email via Web3Forms.' : 'Form not connected yet: use the email link above for now.'}
+        {connected ? 'Messages are delivered to my inbox by email.' : 'Form not connected yet: use the email link above for now.'}
       </p>
     </form>
   </div>
@@ -46,8 +49,8 @@ const connected = !!site.contactFormKey;
   .ct h2 { color: #f4ede0; }
   .ct-links { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
   .ct-links li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .ct-links a { color: #f4ede0; text-decoration-color: var(--edge); }
-  .ct-links a:hover { color: var(--orange); text-decoration-color: var(--orange); }
+  .ct-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 15px; border-radius: 999px; text-decoration: none; color: var(--amber); border: 1px solid var(--edge); transition: background 0.3s var(--ease), color 0.3s var(--ease), border-color 0.3s var(--ease); }
+  .ct-pill:hover, .ct-pill:focus-visible { background: var(--amber-wash); border-color: var(--amber); color: #f6dcae; }
   .ct-copy { font: 12px var(--mono); color: var(--gold); background: none; border: 1px solid var(--edge); border-radius: 999px; padding: 4px 10px; min-height: 30px; cursor: pointer; }
   .ct-copy:hover { border-color: var(--gold); }
 
@@ -95,23 +98,23 @@ const connected = !!site.contactFormKey;
     const bot = (form.elements.namedItem('botcheck') as HTMLInputElement).checked;
     if (!msg) { status.textContent = 'Write a message first.'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { status.textContent = 'Add a valid email so I can reply.'; return; }
-    const key = form.dataset.key;
+    const to = form.dataset.to;
     bubble('me', msg);
     const tick = bubble('tick', 'sending…');
     const send = form.querySelector<HTMLButtonElement>('.ct-send')!;
     send.disabled = true;
     try {
-      if (!key) throw new Error('not-connected');
+      if (!to) throw new Error('not-connected');
       if (bot) throw new Error('blocked');
-      const res = await fetch('https://api.web3forms.com/submit', {
+      const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(to)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: key, subject: 'New message from your portfolio', from_name: 'Portfolio contact form', email, replyto: email, message: msg }),
+        body: JSON.stringify({ _subject: 'New message from your portfolio', _template: 'table', _captcha: 'false', email, message: msg }),
       });
       const out = await res.json().catch(() => ({}));
-      if (!res.ok || !out.success) throw new Error(out.message || `HTTP ${res.status}`);
+      if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || `HTTP ${res.status}`);
       tick.textContent = '✓ delivered to Sarvesh’s inbox';
-      bubble('them', `Got it, thanks! I'll reply to ${email}.`);
+      bubble('them', `Thanks, it's in my inbox. I'll get back to you at ${email}.`);
       status.textContent = 'Delivered. The email service confirmed it accepted your message.';
       form.reset();
     } catch (err) {

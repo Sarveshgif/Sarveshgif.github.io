@@ -3,3 +3,6 @@ dist/
 .astro/
 .DS_Store
 experiments/.venv/
+
+# real project entries, kept local until they are ready to show
+src/data/projects.drafts.ts

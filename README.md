@@ -66,8 +66,31 @@ One-time setup: in the repo on GitHub, go to **Settings → Pages** and set **So
    `git remote set-url origin https://github.com/sarveshhalbe/sarveshhalbe.github.io.git`
 4. Commit and push. The old `sarveshgif.github.io` address should not be relied on to redirect.
 
-## The homepage visualization
+## The homepage tunnel
 
-`src/components/RequestFlow.astro` is a toy queueing simulation (requests → gateway → batcher →
-workers → response). Every number it shows is simulated and is labelled as illustrative on the page.
-Its cost model and limits are constants at the top of the `<script>` block.
+`src/components/Tunnel.astro` draws a 3D tunnel (Three.js) from real measurements on GPT-2 Small:
+
+- **Rings:** activation patching on the indirect-object task (8 name pairs), one ring per layer.
+  Brightness is the measured effect on the logit difference. Data: `public/data/patching_heads.json`.
+- **Arcs:** attention patterns of the key heads. **Stars:** 8,000 token embeddings projected with PCA.
+  Data: `public/data/interp_views.json`.
+- Pulses, streaks and cursor glow are decoration, not measurements.
+
+To regenerate the data (CPU is fine, about 15–20 minutes):
+
+```sh
+cd experiments
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python head_patching.py && .venv/bin/python interp_views.py
+```
+
+## Contact form
+
+The form sends through [FormSubmit](https://formsubmit.co) to `email` in `src/data/site.ts`; no account
+or key. The first message to a new address triggers a one-time "Activate" email. Set `contactForm: false`
+to show only the links.
+
+## Scrolling
+
+Scrolling flies the camera to four checkpoints (intro, projects, experience, contact). Scrolling past the
+end warps back to the start.
