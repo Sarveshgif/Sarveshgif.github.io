@@ -1,8 +1,8 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// The site's public address. After renaming your GitHub account to
-// "sarveshhalbe", change this to 'https://sarveshhalbe.github.io'.
+// The site's public address. If the GitHub username changes again, update this
+// and rename the repo to <new-username>.github.io.
 export default defineConfig({
   site: 'https://sarvesh-halbe.github.io',
   base: '/',
