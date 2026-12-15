@@ -1,1 +1,1 @@
-The backdrop of [sarveshgif.github.io](https://sarveshgif.github.io) is GPT-2 Small laid out as a tunnel: each ring is one transformer layer, lit by how much that layer carries the answer when the model works out who received something in a sentence.
+The backdrop of [sarvesh-halbe.github.io](https://sarvesh-halbe.github.io) is GPT-2 Small laid out as a tunnel: each ring is one transformer layer, lit by how much that layer carries the answer when the model works out who received something in a sentence.

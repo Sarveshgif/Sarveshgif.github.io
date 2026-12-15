@@ -17,9 +17,9 @@ export const site = {
 
   // Put your résumé at public/resume.pdf (replace the placeholder file).
   resume: '/resume.pdf',
-  github: 'https://github.com/Sarveshgif',
+  github: 'https://github.com/sarvesh-halbe',
   // This site's own repository (used to link the experiment script).
-  repo: 'https://github.com/Sarveshgif/Sarveshgif.github.io',
+  repo: 'https://github.com/sarvesh-halbe/sarvesh-halbe.github.io',
   linkedin: 'https://www.linkedin.com/in/sarveshgif',
   email: 'sarveshhalbe@gmail.com',
 
